@@ -29,6 +29,7 @@ const fallbackReason = document.getElementById("fallbackReason");
 const shuffleButton = document.getElementById("shuffleButton");
 const repeatButton = document.getElementById("repeatButton");
 const modeTabs = document.querySelectorAll(".mode-tab");
+const installButton = document.getElementById("installButton");
 const queueButton = document.getElementById("queueButton");
 const queuePanel = document.getElementById("queuePanel");
 const queueList = document.getElementById("queueList");
@@ -59,6 +60,7 @@ let isDraggingProgress = false;
 let statusTimer;
 let trackChangeTimer;
 let shuffledOrder = [];
+let installPrompt = null;
 
 const settingsKey = "pulse.settings.v1";
 
@@ -631,6 +633,34 @@ document.getElementById("fullscreenButton").addEventListener("click", () => {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
   else document.exitFullscreen?.();
 });
+
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  installPrompt = event;
+  installButton.hidden = false;
+});
+
+installButton.addEventListener("click", async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  const choice = await installPrompt.userChoice;
+  installPrompt = null;
+  installButton.hidden = true;
+  if (choice.outcome === "accepted") showStatus("Pulse is being installed.", "success", 5000);
+});
+
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+  installButton.hidden = true;
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(error => {
+      console.warn("Service worker registration failed:", error);
+    });
+  });
+}
 
 document.getElementById("brandButton").addEventListener("click", resetPlaybackUi);
 
