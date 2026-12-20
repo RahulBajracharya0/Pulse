@@ -1,11 +1,11 @@
 {
   "name": "pulse-audio-visualizer",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
-  "description": "Responsive audio visualizer with local file, direct audio URL, and official YouTube IFrame playback.",
+  "description": "Responsive audio visualizer with local file, direct audio URL, official YouTube IFrame playback, and Spotify library/player integration.",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check app.js"
+    "check": "node --check server.js && node --check app.js && node --check spotify.js"
   },
   "engines": {
     "node": ">=18"

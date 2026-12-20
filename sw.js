@@ -1,9 +1,10 @@
-const CACHE_NAME = "pulse-v1";
+const CACHE_NAME = "pulse-v3";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/styles.css",
   "/app.js",
+  "/spotify.js",
   "/manifest.webmanifest",
   "/icon.svg",
   "/icon-192.png",
