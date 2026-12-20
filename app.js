@@ -103,7 +103,6 @@ function saveSettings() {
 }
 
 function applyTheme() {
-  document.body.dataset.theme = "hybrid";
   themeMeta?.setAttribute("content", "#08090b");
 }
 
@@ -1175,12 +1174,6 @@ function drawVisualizer(timestamp = 0) {
     if (i < 6) bass += smoothBars[i] / 6;
   }
 
-  const glow = ctx.createRadialGradient(width / 2, baseY, 0, width / 2, baseY, width * 0.5);
-  glow.addColorStop(0, `rgba(156, 255, 87, ${0.05 + bass * 0.22})`);
-  glow.addColorStop(1, "rgba(156, 255, 87, 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, width, height);
-
   if (vizStyle === "ring") {
     const cx = width / 2;
     const cy = height * 0.5;
@@ -1188,7 +1181,7 @@ function drawVisualizer(timestamp = 0) {
     ctx.save();
     ctx.lineCap = "round";
     ctx.shadowColor = "rgba(156, 255, 87, 0.7)";
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 0;
     ctx.lineWidth = Math.max(3, barWidth * 0.8);
     for (let i = 0; i < barCount; i++) {
       const level = smoothBars[i];
@@ -1214,7 +1207,7 @@ function drawVisualizer(timestamp = 0) {
   if (vizStyle === "wave") {
     ctx.save();
     ctx.shadowColor = "rgba(156, 255, 87, 0.7)";
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = 0;
     ctx.lineWidth = 3;
     ctx.lineJoin = "round";
     const stepX = (width * 0.84) / (barCount - 1);
@@ -1246,9 +1239,6 @@ function drawVisualizer(timestamp = 0) {
   body.addColorStop(0, "#e8ffd0");
   body.addColorStop(0.4, "#c2ff8f");
   body.addColorStop(1, "#9cff57");
-  const mirror = ctx.createLinearGradient(0, baseY, 0, baseY + maxH * 0.45);
-  mirror.addColorStop(0, "rgba(156, 255, 87, 0.32)");
-  mirror.addColorStop(1, "rgba(156, 255, 87, 0)");
 
   for (let i = 0; i < barCount; i++) {
     const level = smoothBars[i];
@@ -1256,19 +1246,12 @@ function drawVisualizer(timestamp = 0) {
     const x = startX + i * (barWidth + gap);
     ctx.save();
     ctx.shadowColor = "rgba(156, 255, 87, 0.7)";
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 0;
     ctx.fillStyle = body;
     ctx.globalAlpha = 0.35 + level * 0.65;
     bar(x, baseY - h, barWidth, h);
     ctx.restore();
 
-    ctx.fillStyle = mirror;
-    bar(x, baseY + 4, barWidth, h * 0.45);
-
-    if (peakBars[i] > 0.08) {
-      ctx.fillStyle = "rgba(241, 237, 230, 0.85)";
-      ctx.fillRect(x, baseY - 6 - peakBars[i] * maxH - 6, barWidth, 2);
-    }
   }
 
   requestAnimationFrame(drawVisualizer);

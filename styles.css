@@ -512,9 +512,6 @@ body[data-theme="hybrid"] .play-button { background: var(--accent); color: #0809
 body[data-theme="hybrid"] .load-button { color: #08090b; border-radius: 2px; }
 
 /* Premium layer: glass, depth and glow */
-body { background: radial-gradient(90% 60% at 15% 0%, rgba(156, 255, 87, 0.13), transparent 60%), radial-gradient(70% 50% at 100% 100%, rgba(232, 226, 214, 0.06), transparent 60%), #08090b; }
-body::after { content: ""; position: fixed; width: 46vmax; height: 46vmax; left: -12vmax; top: -18vmax; z-index: 0; pointer-events: none; border-radius: 50%; background: radial-gradient(circle, rgba(156, 255, 87, 0.20), transparent 65%); filter: blur(30px); animation: orb-drift 18s ease-in-out infinite alternate; }
-@keyframes orb-drift { to { transform: translate(55vw, 48vh) scale(1.15); } }
 body[data-theme="hybrid"] .topbar { background: rgba(8, 9, 11, 0.55); backdrop-filter: blur(18px) saturate(140%); border-bottom: 1px solid transparent; border-image: linear-gradient(90deg, transparent, rgba(156, 255, 87, 0.8), transparent) 1; }
 body[data-theme="hybrid"] .mode-tabs { background: rgba(241, 237, 230, 0.05); border: 1px solid var(--line); border-radius: 999px; padding: 4px; backdrop-filter: blur(10px); }
 body[data-theme="hybrid"] .mode-tab { border-radius: 999px; transition: background 200ms ease, color 200ms ease, box-shadow 200ms ease; }
