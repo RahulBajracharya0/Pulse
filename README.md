@@ -20,7 +20,7 @@ For local configuration, copy `.env.example` to `.env` and fill in your values. 
 - Track queue with shuffle and repeat
 - Play, pause, seek, previous, next, mute, volume, and fullscreen controls
 - Keyboard shortcuts and OS media-key support
-- Switchable Pulse and Hybrid themes (black/red industrial styling)
+- Single industrial stencil theme (charcoal, off-white and neon green)
 - Persistent volume, mute, shuffle, repeat, and theme settings
 - Direct audio URL fallback
 - Installable PWA shell with an offline app shell
@@ -47,7 +47,6 @@ Pulse does not bypass YouTube restrictions and does not use unofficial download 
 | `P` | Previous track |
 | `M` | Mute or unmute |
 | `Q` | Toggle queue |
-| `T` | Toggle Pulse / Hybrid theme |
 | `F` | Toggle fullscreen |
 | `Esc` | Close the queue |
 
