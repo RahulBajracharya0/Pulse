@@ -18,9 +18,14 @@
           <button class="mode-tab active" data-mode="local">Local</button>
           <button class="mode-tab" data-mode="youtube">YouTube</button>
         </nav>
-        <button class="icon-button" id="fullscreenButton" aria-label="Enter fullscreen">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
-        </button>
+        <div class="topbar-actions">
+          <button class="icon-button" id="queueButton" aria-label="Open queue" aria-expanded="false" title="Queue">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7M17 8l4 4-4 4"/></svg>
+          </button>
+          <button class="icon-button" id="fullscreenButton" aria-label="Enter fullscreen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
+          </button>
+        </div>
       </header>
 
       <section class="stage" id="stage">
@@ -48,6 +53,13 @@
           </div>
         </div>
         <div id="youtubePlayer" class="youtube-player" hidden></div>
+        <aside class="queue-panel" id="queuePanel" aria-label="Play queue" hidden>
+          <div class="queue-header">
+            <strong>Up next</strong>
+            <button class="dialog-close" id="closeQueue" type="button" aria-label="Close queue">×</button>
+          </div>
+          <div class="queue-list" id="queueList"></div>
+        </aside>
       </section>
 
       <section class="control-dock">

@@ -28,6 +28,9 @@ const fallbackReason = document.getElementById("fallbackReason");
 const shuffleButton = document.getElementById("shuffleButton");
 const repeatButton = document.getElementById("repeatButton");
 const modeTabs = document.querySelectorAll(".mode-tab");
+const queueButton = document.getElementById("queueButton");
+const queuePanel = document.getElementById("queuePanel");
+const queueList = document.getElementById("queueList");
 
 const localAudio = new Audio();
 const remoteAudio = new Audio();
@@ -133,6 +136,48 @@ function setModeTab(mode) {
   modeTabs.forEach(tab => tab.classList.toggle("active", tab.dataset.mode === mode));
 }
 
+function renderQueue() {
+  queueList.replaceChildren();
+  if (!tracks.length) {
+    const empty = document.createElement("p");
+    empty.className = "queue-empty";
+    empty.textContent = "Add local audio files to build a queue.";
+    queueList.append(empty);
+    return;
+  }
+
+  const order = shuffleButton.classList.contains("active-control")
+    ? ensureShuffleOrder()
+    : tracks.map((_, index) => index);
+
+  order.forEach((trackNumber, position) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = `queue-item${trackNumber === trackIndex ? " active" : ""}`;
+    const index = document.createElement("span");
+    index.className = "queue-index";
+    index.textContent = String(position + 1).padStart(2, "0");
+    const name = document.createElement("span");
+    name.className = "queue-name";
+    name.textContent = cleanTrackName(tracks[trackNumber].file.name);
+    const badge = document.createElement("span");
+    badge.className = "queue-badge";
+    badge.textContent = trackNumber === trackIndex ? "Playing" : "";
+    item.append(index, name, badge);
+    item.addEventListener("click", () => {
+      loadTrack(trackNumber);
+      setQueueOpen(false);
+    });
+    queueList.append(item);
+  });
+}
+
+function setQueueOpen(open) {
+  queuePanel.hidden = !open;
+  queueButton.setAttribute("aria-expanded", String(open));
+  if (open) renderQueue();
+}
+
 function setCoverVisibility(visible) {
   cover.style.visibility = visible ? "visible" : "hidden";
 }
@@ -202,6 +247,7 @@ function loadTrack(index, autoplay = true) {
   setProgress(0);
   currentTimeEl.textContent = "0:00";
   durationEl.textContent = "0:00";
+  renderQueue();
   if (autoplay) playActiveAudio();
 }
 
@@ -319,6 +365,8 @@ function resetPlaybackUi() {
   durationEl.textContent = "0:00";
   trackTitle.textContent = "No track selected";
   trackArtist.textContent = "Add a song to begin";
+  setQueueOpen(false);
+  renderQueue();
   hideStatus();
 }
 
@@ -427,8 +475,16 @@ document.getElementById("nextButton").addEventListener("click", nextTrack);
 shuffleButton.addEventListener("click", event => {
   const active = event.currentTarget.classList.toggle("active-control");
   if (active) ensureShuffleOrder();
+  renderQueue();
 });
 repeatButton.addEventListener("click", event => event.currentTarget.classList.toggle("active-control"));
+
+queueButton.addEventListener("click", () => setQueueOpen(queuePanel.hidden));
+document.getElementById("closeQueue").addEventListener("click", () => setQueueOpen(false));
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !queuePanel.hidden) setQueueOpen(false);
+});
 
 document.getElementById("fullscreenButton").addEventListener("click", () => {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
@@ -835,5 +891,6 @@ document.body.addEventListener("drop", event => {
 });
 
 applyVolume(volume);
+renderQueue();
 resizeCanvas();
 drawVisualizer();

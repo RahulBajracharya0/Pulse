@@ -110,7 +110,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgba(156, 255, 87
   color: var(--text);
 }
 
-.topbar > .icon-button { justify-self: end; }
+.topbar-actions { justify-self: end; display: flex; align-items: center; gap: 8px; }
 
 .icon-button, .upload-button {
   border: 1px solid var(--line);
@@ -259,6 +259,51 @@ body.is-playing .stage::after { opacity: 0.27; }
 }
 .youtube-player iframe { width: 100%; height: 100%; }
 
+.queue-panel {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  bottom: 18px;
+  width: min(340px, calc(100vw - 36px));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(13, 14, 17, 0.94);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(16px);
+  z-index: 7;
+}
+.queue-panel[hidden] { display: none; }
+.queue-header { display: flex; align-items: center; justify-content: space-between; }
+.queue-header strong { font-size: 13px; letter-spacing: 0.04em; }
+.queue-header .dialog-close { position: static; font-size: 20px; }
+.queue-list { display: grid; gap: 6px; align-content: start; overflow-y: auto; padding-right: 2px; }
+.queue-list::-webkit-scrollbar { width: 6px; }
+.queue-list::-webkit-scrollbar-thumb { background: #35383f; border-radius: 99px; }
+.queue-item {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  text-align: left;
+}
+.queue-item:hover { background: rgba(255,255,255,.05); color: var(--text); }
+.queue-item.active { background: rgba(156,255,87,.10); border-color: rgba(156,255,87,.25); color: var(--text); }
+.queue-index { font-size: 11px; font-variant-numeric: tabular-nums; }
+.queue-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }
+.queue-badge { color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.queue-empty { color: var(--muted); font-size: 13px; line-height: 1.5; text-align: center; padding: 32px 12px; }
+
 .control-dock {
   display: grid;
   grid-template-columns: minmax(220px, 1fr) minmax(380px, 520px) minmax(220px, 1fr);
@@ -358,6 +403,7 @@ dialog input:focus { border-color: var(--accent); }
   .upload-button { width: 42px; padding: 0; }
   .volume-slider { width: 72px; }
   .youtube-player { width: calc(100vw - 24px); }
+  .queue-panel { left: 12px; right: 12px; top: 12px; bottom: 12px; width: auto; }
   .youtube-fallback { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .youtube-fallback img { width: min(220px, 100%); }
   .fallback-actions { flex-direction: column; }
