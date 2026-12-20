@@ -182,9 +182,39 @@ function setCoverVisibility(visible) {
   cover.style.visibility = visible ? "visible" : "hidden";
 }
 
+function updateMediaSession(playing) {
+  if (!("mediaSession" in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: trackTitle.textContent,
+      artist: trackArtist.textContent,
+      album: "Pulse",
+    });
+    navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+  } catch (error) {
+    console.warn("Media Session metadata unavailable:", error);
+  }
+}
+
 function setPlayingState(playing) {
   playButton.classList.toggle("playing", playing);
   document.body.classList.toggle("is-playing", playing);
+  updateMediaSession(playing);
+}
+
+function seekBy(seconds) {
+  if (activeSource === "youtube") {
+    const current = youtubePlayer?.getCurrentTime?.() || 0;
+    const duration = youtubeDuration() || current + seconds;
+    youtubePlayer?.seekTo?.(Math.max(0, Math.min(duration, current + seconds)), true);
+    return;
+  }
+  if (!activeAudio || !Number.isFinite(activeAudio.duration)) return;
+  activeAudio.currentTime = Math.max(0, Math.min(activeAudio.duration, activeAudio.currentTime + seconds));
+}
+
+function changeVolumeBy(delta) {
+  applyVolume(Number(volumeSlider.value) / 100 + delta);
 }
 
 function stopLocal() {
@@ -240,6 +270,7 @@ function loadTrack(index, autoplay = true) {
   localAudio.load();
   trackTitle.textContent = cleanTrackName(track.file.name);
   trackArtist.textContent = "Local audio";
+  updateMediaSession(false);
   setCoverVisibility(true);
   hideIdle();
   hideStatus();
@@ -275,6 +306,7 @@ function loadRemoteAudio(urlString) {
   remoteAudio.load();
   trackTitle.textContent = prettifyUrlName(parsed.href);
   trackArtist.textContent = `Direct audio · ${parsed.hostname}`;
+  updateMediaSession(false);
   setCoverVisibility(true);
   hideIdle();
   setProgress(0);
@@ -483,8 +515,58 @@ queueButton.addEventListener("click", () => setQueueOpen(queuePanel.hidden));
 document.getElementById("closeQueue").addEventListener("click", () => setQueueOpen(false));
 
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && !queuePanel.hidden) setQueueOpen(false);
+  if (event.key === "Escape" && !queuePanel.hidden) {
+    setQueueOpen(false);
+    return;
+  }
+  if (youtubeDialog.open || event.metaKey || event.ctrlKey || event.altKey) return;
+
+  const target = event.target;
+  if (target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+
+  const actions = {
+    " ": togglePlayback,
+    k: togglePlayback,
+    arrowright: () => seekBy(5),
+    arrowleft: () => seekBy(-5),
+    arrowup: () => changeVolumeBy(0.05),
+    arrowdown: () => changeVolumeBy(-0.05),
+    n: nextTrack,
+    p: previousTrack,
+    m: () => muteButton.click(),
+    f: () => document.getElementById("fullscreenButton").click(),
+    q: () => setQueueOpen(queuePanel.hidden),
+  };
+  const action = actions[event.key.toLowerCase()];
+  if (!action) return;
+  event.preventDefault();
+  action();
 });
+
+if ("mediaSession" in navigator && typeof navigator.mediaSession.setActionHandler === "function") {
+  const mediaActions = {
+    play: () => playActiveAudio(),
+    pause: () => (activeSource === "youtube" ? pauseYoutube() : activeAudio.pause()),
+    previoustrack: previousTrack,
+    nexttrack: nextTrack,
+    seekbackward: () => seekBy(-10),
+    seekforward: () => seekBy(10),
+    seekto: details => {
+      const time = details.seekTime;
+      if (!Number.isFinite(time)) return;
+      if (activeSource === "youtube") youtubePlayer?.seekTo?.(time, true);
+      else if (Number.isFinite(activeAudio.duration)) activeAudio.currentTime = Math.max(0, Math.min(activeAudio.duration, time));
+    },
+    stop: resetPlaybackUi,
+  };
+  Object.entries(mediaActions).forEach(([action, handler]) => {
+    try {
+      navigator.mediaSession.setActionHandler(action, handler);
+    } catch (error) {
+      console.warn(`Media Session action "${action}" is unavailable:`, error);
+    }
+  });
+}
 
 document.getElementById("fullscreenButton").addEventListener("click", () => {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
@@ -592,6 +674,7 @@ youtubeForm.addEventListener("submit", event => {
   youtubePlayerEl.hidden = false;
   trackTitle.textContent = "YouTube video";
   trackArtist.textContent = `Loading · ${videoId}`;
+  updateMediaSession(false);
   setProgress(0);
   currentTimeEl.textContent = "0:00";
   durationEl.textContent = "0:00";
@@ -711,6 +794,9 @@ async function loadYoutubeMetadata(videoId) {
     youtubeMeta = data;
     fallbackTitle.textContent = data.title || fallbackTitle.textContent;
     fallbackAuthor.textContent = data.author ? `by ${data.author}` : "YouTube";
+    trackTitle.textContent = data.title || "YouTube video";
+    trackArtist.textContent = data.author ? `YouTube · ${data.author}` : "YouTube";
+    updateMediaSession(youtubeIsPlaying());
     if (data.thumbnail) {
       fallbackThumbnail.src = data.thumbnail;
       fallbackThumbnail.hidden = false;

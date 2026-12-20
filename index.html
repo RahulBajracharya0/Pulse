@@ -19,10 +19,10 @@
           <button class="mode-tab" data-mode="youtube">YouTube</button>
         </nav>
         <div class="topbar-actions">
-          <button class="icon-button" id="queueButton" aria-label="Open queue" aria-expanded="false" title="Queue">
+          <button class="icon-button" id="queueButton" aria-label="Open queue" aria-expanded="false" title="Queue (Q)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7M17 8l4 4-4 4"/></svg>
           </button>
-          <button class="icon-button" id="fullscreenButton" aria-label="Enter fullscreen">
+          <button class="icon-button" id="fullscreenButton" aria-label="Enter fullscreen" title="Fullscreen (F)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
           </button>
         </div>
@@ -75,20 +75,20 @@
 
         <div class="transport">
           <div class="transport-buttons">
-            <button class="icon-button small" id="shuffleButton" aria-label="Toggle shuffle">
+            <button class="icon-button small" id="shuffleButton" aria-label="Toggle shuffle" title="Shuffle">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20l17-17M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
             </button>
-            <button class="icon-button small" id="previousButton" aria-label="Previous track">
+            <button class="icon-button small" id="previousButton" aria-label="Previous track" title="Previous (P)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-9 7 9 7V5Z"/></svg>
             </button>
-            <button class="play-button" id="playButton" aria-label="Play">
+            <button class="play-button" id="playButton" aria-label="Play" title="Play/Pause (Space)">
               <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z"/></svg>
               <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
             </button>
-            <button class="icon-button small" id="nextButton" aria-label="Next track">
+            <button class="icon-button small" id="nextButton" aria-label="Next track" title="Next (N)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l9 7-9 7V5Z"/></svg>
             </button>
-            <button class="icon-button small" id="repeatButton" aria-label="Toggle repeat">
+            <button class="icon-button small" id="repeatButton" aria-label="Toggle repeat" title="Repeat">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 1 4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg>
             </button>
           </div>
@@ -105,7 +105,7 @@
             <span>Add music</span>
           </button>
           <div class="volume-wrap">
-            <button class="icon-button" id="muteButton" aria-label="Mute or unmute">
+            <button class="icon-button" id="muteButton" aria-label="Mute or unmute" title="Mute (M)">
               <svg class="volume-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5ZM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>
             </button>
             <input id="volume" class="volume-slider" type="range" min="0" max="100" value="85" aria-label="Volume" />
