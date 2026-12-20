@@ -10,6 +10,8 @@ npm start
 
 The server picks the first free port starting at `4173` (or `PORT` when set) and prints the final URL.
 
+For local configuration, copy `.env.example` to `.env` and fill in your values. The server loads `.env` automatically; `.env` is git-ignored.
+
 ## Features
 
 - Local audio playback for MP3, WAV, FLAC, M4A, AAC, OGG, and WebM
