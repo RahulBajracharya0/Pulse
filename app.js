@@ -33,6 +33,9 @@ const installButton = document.getElementById("installButton");
 const queueButton = document.getElementById("queueButton");
 const queuePanel = document.getElementById("queuePanel");
 const queueList = document.getElementById("queueList");
+const themeButton = document.getElementById("themeButton");
+const themeLabel = document.getElementById("themeLabel");
+const themeMeta = document.querySelector('meta[name="theme-color"]');
 
 const localAudio = new Audio();
 const remoteAudio = new Audio();
@@ -73,9 +76,10 @@ function loadSettings() {
       muted: Boolean(parsed.muted),
       shuffle: Boolean(parsed.shuffle),
       repeat: Boolean(parsed.repeat),
+      theme: parsed.theme === "hybrid" ? "hybrid" : "pulse",
     };
   } catch (_) {
-    return { volume: Number(volumeSlider.value) / 100, muted: false, shuffle: false, repeat: false };
+    return { volume: Number(volumeSlider.value) / 100, muted: false, shuffle: false, repeat: false, theme: "pulse" };
   }
 }
 
@@ -86,8 +90,17 @@ function saveSettings() {
       muted: activeSource === "youtube" ? Boolean(youtubePlayer?.isMuted?.()) : Boolean(localAudio.muted || remoteAudio.muted),
       shuffle: shuffleButton.classList.contains("active-control"),
       repeat: repeatButton.classList.contains("active-control"),
+      theme: document.body.dataset.theme || "pulse",
     }));
   } catch (_) {}
+}
+
+function applyTheme(theme) {
+  const nextTheme = theme === "hybrid" ? "hybrid" : "pulse";
+  document.body.dataset.theme = nextTheme;
+  themeLabel.textContent = nextTheme === "hybrid" ? "HYBRID" : "PULSE";
+  themeButton.setAttribute("aria-label", nextTheme === "hybrid" ? "Switch to Pulse theme" : "Switch to Hybrid theme");
+  themeMeta?.setAttribute("content", nextTheme === "hybrid" ? "#0a0506" : "#08090b");
 }
 
 const savedSettings = loadSettings();
@@ -99,6 +112,7 @@ localAudio.muted = savedSettings.muted;
 remoteAudio.muted = savedSettings.muted;
 if (savedSettings.shuffle) shuffleButton.classList.add("active-control");
 if (savedSettings.repeat) repeatButton.classList.add("active-control");
+applyTheme(savedSettings.theme);
 
 function resizeCanvas() {
   const rect = canvas.getBoundingClientRect();
@@ -597,6 +611,7 @@ document.addEventListener("keydown", event => {
     m: () => muteButton.click(),
     f: () => document.getElementById("fullscreenButton").click(),
     q: () => setQueueOpen(queuePanel.hidden),
+    t: () => themeButton.click(),
   };
   const action = actions[event.key.toLowerCase()];
   if (!action) return;
@@ -628,6 +643,12 @@ if ("mediaSession" in navigator && typeof navigator.mediaSession.setActionHandle
     }
   });
 }
+
+themeButton.addEventListener("click", () => {
+  const nextTheme = (document.body.dataset.theme || "pulse") === "hybrid" ? "pulse" : "hybrid";
+  applyTheme(nextTheme);
+  saveSettings();
+});
 
 document.getElementById("fullscreenButton").addEventListener("click", () => {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
@@ -1017,16 +1038,28 @@ function drawVisualizer(timestamp = 0) {
     if (hasSignal || activeSource === "remote") levels = frequencyData;
   }
 
+  const hybrid = document.body.dataset.theme === "hybrid";
   const centerY = height * 0.52;
-  const barCount = Math.max(42, Math.min(100, Math.floor(width / 12)));
-  const gap = 5;
+  const barCount = hybrid
+    ? Math.max(56, Math.min(120, Math.floor(width / 9)))
+    : Math.max(42, Math.min(100, Math.floor(width / 12)));
+  const gap = hybrid ? 3 : 5;
   const barWidth = Math.max(2, (width * 0.7) / barCount - gap);
   const startX = (width - barCount * (barWidth + gap) + gap) / 2;
 
   ctx.save();
-  ctx.shadowColor = "rgba(156, 255, 87, 0.7)";
-  ctx.shadowBlur = 8;
-  ctx.fillStyle = "#9cff57";
+  ctx.shadowColor = hybrid ? "rgba(255, 51, 64, 0.8)" : "rgba(156, 255, 87, 0.7)";
+  ctx.shadowBlur = hybrid ? 12 : 8;
+  const gradient = ctx.createLinearGradient(0, centerY - 180, 0, centerY + 180);
+  if (hybrid) {
+    gradient.addColorStop(0, "#ffb3a0");
+    gradient.addColorStop(0.45, "#ff3340");
+    gradient.addColorStop(1, "#6f0a12");
+  } else {
+    gradient.addColorStop(0, "#d8ffb8");
+    gradient.addColorStop(1, "#9cff57");
+  }
+  ctx.fillStyle = gradient;
 
   for (let i = 0; i < barCount; i++) {
     let level;
@@ -1034,14 +1067,20 @@ function drawVisualizer(timestamp = 0) {
       const index = Math.floor((i * levels.length) / barCount);
       level = levels[index] / 255;
     } else if (activeSource === "youtube" && youtubeIsPlaying()) {
-      level = 0.12 + (Math.sin(timestamp * 0.004 + i * 0.55) * 0.5 + 0.5) * 0.18;
+      const wave = Math.sin(timestamp * (hybrid ? 0.006 : 0.004) + i * (hybrid ? 0.75 : 0.55)) * 0.5 + 0.5;
+      level = hybrid ? 0.1 + wave * 0.22 : 0.12 + wave * 0.18;
     } else {
-      level = 0.025;
+      level = hybrid ? 0.02 : 0.025;
     }
     const barHeight = 8 + level * Math.min(height * 0.25, 180);
     const x = startX + i * (barWidth + gap);
-    ctx.globalAlpha = 0.25 + level * 0.75;
+    const alpha = 0.25 + level * 0.75;
+    ctx.globalAlpha = alpha;
     ctx.fillRect(x, centerY - barHeight / 2, barWidth, barHeight);
+    if (hybrid) {
+      ctx.globalAlpha = alpha * 0.22;
+      ctx.fillRect(x, centerY + 5, barWidth, barHeight * 0.32);
+    }
   }
   ctx.restore();
 

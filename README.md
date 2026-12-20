@@ -18,7 +18,8 @@ The server picks the first free port starting at `4173` and prints the final URL
 - Track queue with shuffle and repeat
 - Play, pause, seek, previous, next, mute, volume, and fullscreen controls
 - Keyboard shortcuts and OS media-key support
-- Persistent volume, mute, shuffle, and repeat settings
+- Switchable Pulse and Hybrid themes (black/red industrial styling)
+- Persistent volume, mute, shuffle, repeat, and theme settings
 - Direct audio URL fallback
 - Installable PWA shell with an offline app shell
 - Official YouTube IFrame API playback
@@ -44,6 +45,7 @@ Pulse does not bypass YouTube restrictions and does not use unofficial download 
 | `P` | Previous track |
 | `M` | Mute or unmute |
 | `Q` | Toggle queue |
+| `T` | Toggle Pulse / Hybrid theme |
 | `F` | Toggle fullscreen |
 | `Esc` | Close the queue |
 

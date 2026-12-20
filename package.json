@@ -1,6 +1,6 @@
 {
   "name": "pulse-audio-visualizer",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "Responsive audio visualizer with local file, direct audio URL, and official YouTube IFrame playback.",
   "scripts": {
