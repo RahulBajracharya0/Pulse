@@ -60,9 +60,43 @@ let statusTimer;
 let trackChangeTimer;
 let shuffledOrder = [];
 
-const volume = Number(volumeSlider.value) / 100;
-localAudio.volume = volume;
-remoteAudio.volume = volume;
+const settingsKey = "pulse.settings.v1";
+
+function loadSettings() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(settingsKey) || "{}");
+    const savedVolume = Number(parsed.volume);
+    return {
+      volume: Number.isFinite(savedVolume) ? Math.max(0, Math.min(1, savedVolume)) : Number(volumeSlider.value) / 100,
+      muted: Boolean(parsed.muted),
+      shuffle: Boolean(parsed.shuffle),
+      repeat: Boolean(parsed.repeat),
+    };
+  } catch (_) {
+    return { volume: Number(volumeSlider.value) / 100, muted: false, shuffle: false, repeat: false };
+  }
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(settingsKey, JSON.stringify({
+      volume: Number(volumeSlider.value) / 100,
+      muted: activeSource === "youtube" ? Boolean(youtubePlayer?.isMuted?.()) : Boolean(localAudio.muted || remoteAudio.muted),
+      shuffle: shuffleButton.classList.contains("active-control"),
+      repeat: repeatButton.classList.contains("active-control"),
+    }));
+  } catch (_) {}
+}
+
+const savedSettings = loadSettings();
+const initialVolume = savedSettings.volume;
+volumeSlider.value = String(Math.round(initialVolume * 100));
+localAudio.volume = initialVolume;
+remoteAudio.volume = initialVolume;
+localAudio.muted = savedSettings.muted;
+remoteAudio.muted = savedSettings.muted;
+if (savedSettings.shuffle) shuffleButton.classList.add("active-control");
+if (savedSettings.repeat) repeatButton.classList.add("active-control");
 
 function resizeCanvas() {
   const rect = canvas.getBoundingClientRect();
@@ -480,17 +514,20 @@ progress.addEventListener("change", () => {
   isDraggingProgress = false;
 });
 
-function applyVolume(value) {
+function applyVolume(value, muted = null) {
   const nextVolume = Math.max(0, Math.min(1, Number(value)));
+  const nextMuted = muted === null ? nextVolume === 0 : muted;
   localAudio.volume = nextVolume;
   remoteAudio.volume = nextVolume;
-  localAudio.muted = nextVolume === 0;
-  remoteAudio.muted = nextVolume === 0;
+  localAudio.muted = nextMuted;
+  remoteAudio.muted = nextMuted;
   volumeSlider.value = String(Math.round(nextVolume * 100));
   volumeSlider.style.setProperty("--progress", `${nextVolume * 100}%`);
   if (youtubePlayer?.setVolume) youtubePlayer.setVolume(Math.round(nextVolume * 100));
-  if (nextVolume > 0 && youtubePlayer?.isMuted?.()) youtubePlayer.unMute();
+  if (nextVolume > 0 && !nextMuted && youtubePlayer?.isMuted?.()) youtubePlayer.unMute();
+  if (nextMuted && youtubePlayer?.mute) youtubePlayer.mute();
   updateMuteButton();
+  saveSettings();
 }
 
 function updateMuteButton() {
@@ -517,6 +554,7 @@ muteButton.addEventListener("click", () => {
     if (!shouldMute && Number(volumeSlider.value) === 0) applyVolume(0.5);
   }
   updateMuteButton();
+  saveSettings();
 });
 
 document.getElementById("previousButton").addEventListener("click", previousTrack);
@@ -525,8 +563,12 @@ shuffleButton.addEventListener("click", event => {
   const active = event.currentTarget.classList.toggle("active-control");
   if (active) ensureShuffleOrder();
   renderQueue();
+  saveSettings();
 });
-repeatButton.addEventListener("click", event => event.currentTarget.classList.toggle("active-control"));
+repeatButton.addEventListener("click", event => {
+  event.currentTarget.classList.toggle("active-control");
+  saveSettings();
+});
 
 queueButton.addEventListener("click", () => setQueueOpen(queuePanel.hidden));
 document.getElementById("closeQueue").addEventListener("click", () => setQueueOpen(false));
@@ -994,7 +1036,7 @@ document.body.addEventListener("drop", event => {
   addFiles(files);
 });
 
-applyVolume(volume);
+applyVolume(initialVolume, savedSettings.muted);
 renderQueue();
 resizeCanvas();
 drawVisualizer();
