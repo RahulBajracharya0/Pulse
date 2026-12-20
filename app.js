@@ -137,10 +137,15 @@ function setCoverVisibility(visible) {
   cover.style.visibility = visible ? "visible" : "hidden";
 }
 
+function setPlayingState(playing) {
+  playButton.classList.toggle("playing", playing);
+  document.body.classList.toggle("is-playing", playing);
+}
+
 function stopLocal() {
   localAudio.pause();
   remoteAudio.pause();
-  playButton.classList.remove("playing");
+  setPlayingState(false);
 }
 
 function secondsFromProgress(duration) {
@@ -327,8 +332,8 @@ fileInput.addEventListener("change", () => {
 playButton.addEventListener("click", togglePlayback);
 
 for (const element of [localAudio, remoteAudio]) {
-  element.addEventListener("play", () => playButton.classList.add("playing"));
-  element.addEventListener("pause", () => playButton.classList.remove("playing"));
+  element.addEventListener("play", () => setPlayingState(true));
+  element.addEventListener("pause", () => setPlayingState(false));
   element.addEventListener("ended", () => {
     if (element !== activeAudio) return;
     if (repeatButton.classList.contains("active-control")) {
@@ -608,7 +613,7 @@ function destroyYoutubePlayer() {
   }
   youtubePlayer = undefined;
   youtubePlayerEl.innerHTML = "";
-  playButton.classList.remove("playing");
+  setPlayingState(false);
 }
 
 function showYoutubeError(message) {
@@ -707,7 +712,7 @@ function createYoutubePlayer(videoId) {
         onStateChange: event => {
           if (activeSource !== "youtube") return;
           const state = event.data;
-          playButton.classList.toggle("playing", state === YT.PlayerState.PLAYING);
+          setPlayingState(state === YT.PlayerState.PLAYING);
           updateMuteButton();
           if (state === YT.PlayerState.PLAYING) {
             hideIdle();
