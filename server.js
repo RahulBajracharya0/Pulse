@@ -16,6 +16,17 @@ const mimeTypes = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".webmanifest": "application/manifest+json",
+  ".mp3": "audio/mpeg",
+  ".wav": "audio/wav",
+  ".flac": "audio/flac",
+  ".m4a": "audio/mp4",
+  ".aac": "audio/aac",
+  ".ogg": "audio/ogg",
+  ".webm": "audio/webm",
+  ".mp4": "video/mp4",
+  ".m4v": "video/mp4",
 };
 
 function createServer() {
@@ -32,14 +43,21 @@ function createServer() {
 
     fs.readFile(filePath, (error, content) => {
       if (error) {
-        response.writeHead(error.code === "ENOENT" ? 404 : 500);
+        response.writeHead(error.code === "ENOENT" ? 404 : 500, { "Content-Type": "text/plain; charset=utf-8" });
         response.end(error.code === "ENOENT" ? "Not found" : "Server error");
         return;
       }
 
+      const contentType = mimeTypes[path.extname(filePath).toLowerCase()] || "application/octet-stream";
       response.writeHead(200, {
-        "Content-Type": mimeTypes[path.extname(filePath).toLowerCase()] || "application/octet-stream",
+        "Content-Type": contentType,
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
       });
+      if (request.method === "HEAD") {
+        response.end();
+        return;
+      }
       response.end(content);
     });
   });
