@@ -4,7 +4,8 @@ const path = require("path");
 const crypto = require("crypto");
 
 const host = "127.0.0.1";
-const preferredPort = 4173;
+const configuredPort = Number.parseInt(process.env.PORT, 10);
+const preferredPort = Number.isInteger(configuredPort) && configuredPort > 0 && configuredPort < 65536 ? configuredPort : 4173;
 const maximumPort = preferredPort + 20;
 const root = __dirname;
 const youtubeIdPattern = /^[A-Za-z0-9_-]{11}$/;
