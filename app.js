@@ -15,6 +15,7 @@ const statusBanner = document.getElementById("statusBanner");
 const trackTitle = document.getElementById("trackTitle");
 const trackArtist = document.getElementById("trackArtist");
 const cover = document.getElementById("cover");
+const trackCopy = document.querySelector(".track-copy");
 const youtubeDialog = document.getElementById("youtubeDialog");
 const youtubeForm = document.getElementById("youtubeForm");
 const youtubeUrl = document.getElementById("youtubeUrl");
@@ -56,6 +57,7 @@ let currentYoutubeVideoId = null;
 let youtubeMeta = null;
 let isDraggingProgress = false;
 let statusTimer;
+let trackChangeTimer;
 let shuffledOrder = [];
 
 const volume = Number(volumeSlider.value) / 100;
@@ -182,6 +184,19 @@ function setCoverVisibility(visible) {
   cover.style.visibility = visible ? "visible" : "hidden";
 }
 
+function animateTrackChange(hue = 95) {
+  cover.style.setProperty("--cover-hue", String(hue));
+  [cover, trackCopy].forEach(element => {
+    element.classList.remove("track-change");
+    void element.offsetWidth;
+    element.classList.add("track-change");
+  });
+  clearTimeout(trackChangeTimer);
+  trackChangeTimer = setTimeout(() => {
+    [cover, trackCopy].forEach(element => element.classList.remove("track-change"));
+  }, 500);
+}
+
 function updateMediaSession(playing) {
   if (!("mediaSession" in navigator)) return;
   try {
@@ -270,6 +285,7 @@ function loadTrack(index, autoplay = true) {
   localAudio.load();
   trackTitle.textContent = cleanTrackName(track.file.name);
   trackArtist.textContent = "Local audio";
+  animateTrackChange(90 + ((trackIndex * 47) % 180));
   updateMediaSession(false);
   setCoverVisibility(true);
   hideIdle();
@@ -306,6 +322,7 @@ function loadRemoteAudio(urlString) {
   remoteAudio.load();
   trackTitle.textContent = prettifyUrlName(parsed.href);
   trackArtist.textContent = `Direct audio · ${parsed.hostname}`;
+  animateTrackChange(195);
   updateMediaSession(false);
   setCoverVisibility(true);
   hideIdle();
@@ -796,6 +813,7 @@ async function loadYoutubeMetadata(videoId) {
     fallbackAuthor.textContent = data.author ? `by ${data.author}` : "YouTube";
     trackTitle.textContent = data.title || "YouTube video";
     trackArtist.textContent = data.author ? `YouTube · ${data.author}` : "YouTube";
+    animateTrackChange(120);
     updateMediaSession(youtubeIsPlaying());
     if (data.thumbnail) {
       fallbackThumbnail.src = data.thumbnail;
