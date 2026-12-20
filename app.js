@@ -475,11 +475,31 @@ document.getElementById("closeYoutubeDialog").addEventListener("click", () => {
 });
 
 function extractYouTubeId(input) {
-  if (/^[a-zA-Z0-9_-]{11}$/.test(input)) return input;
+  if (typeof input !== "string") return null;
+  const raw = input.trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(raw)) return raw;
+  if (!raw.includes("://")) {
+    const withProtocol = `https://${raw}`;
+    if (withProtocol.includes("youtu.be/") || withProtocol.includes("youtube.com/")) {
+      return extractYouTubeId(withProtocol);
+    }
+  }
   try {
-    const url = new URL(input);
-    if (url.hostname.includes("youtu.be")) return url.pathname.slice(1).split("/")[0];
-    if (url.hostname.includes("youtube.com")) return url.searchParams.get("v");
+    const url = new URL(raw);
+    const host = url.hostname.toLowerCase().replace(/^www\./, "").replace(/^m\./, "");
+    const segments = url.pathname.split("/").filter(Boolean);
+    if (host === "youtu.be") {
+      const id = segments[0] || "";
+      return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+    }
+    if (host === "youtube.com" || host === "youtube-nocookie.com") {
+      if (segments[0] === "shorts" || segments[0] === "embed" || segments[0] === "live" || segments[0] === "v") {
+        const id = segments[1] || "";
+        return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+      }
+      const id = url.searchParams.get("v") || "";
+      return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+    }
   } catch (_) {}
   return null;
 }
@@ -489,7 +509,7 @@ youtubeForm.addEventListener("submit", event => {
   const input = youtubeUrl.value.trim();
   const videoId = input ? extractYouTubeId(input) : null;
   if (!videoId) {
-    youtubeUrl.setCustomValidity("Enter a valid YouTube URL or 11-character video ID.");
+    youtubeUrl.setCustomValidity("Enter a valid YouTube watch link, youtu.be link, Shorts link, embed link, or 11-character video ID.");
     youtubeUrl.reportValidity();
     return;
   }
@@ -580,33 +600,105 @@ function destroyYoutubePlayer() {
   playButton.classList.remove("playing");
 }
 
+function showYoutubeError(message) {
+  youtubeErrorHandled = true;
+  setModeTab("youtube");
+  activeSource = "youtube";
+  hideYoutubePlayer();
+  setCoverVisibility(true);
+  showIdle("This video can't be embedded here", "YouTube may disable embedding for this video, or the video may be unavailable in this region. Open it on YouTube, or use a direct audio URL you have permission to play.");
+  showStatus(message + " Choose “Open on YouTube” in the online-media dialog, or load a direct audio URL.", "error");
+}
+
+function handleYoutubeError(error) {
+  const code = Number(error && error.data);
+  const messages = {
+    2: "Invalid YouTube video ID.",
+    5: "This video cannot be played in the HTML5 player.",
+    100: "The video was not found or has been removed.",
+    101: "The owner does not allow this video to be embedded.",
+    150: "The owner does not allow this video to be embedded.",
+  };
+  showYoutubeError(messages[code] || "YouTube reported that this video could not be played here.");
+}
+
 window.onYouTubeIframeAPIReady = () => {
-  // The player is created only after a video is requested.
+  youtubeApiReady = true;
+  if (pendingYoutubeVideoId) {
+    const videoId = pendingYoutubeVideoId;
+    pendingYoutubeVideoId = null;
+    createYoutubePlayer(videoId);
+  }
 };
 
 function createYoutubePlayer(videoId) {
+  youtubeErrorHandled = false;
   youtubePlayerEl.hidden = false;
   youtubePlayerEl.innerHTML = "";
   const mount = document.createElement("div");
   youtubePlayerEl.appendChild(mount);
-  youtubePlayer = new window.YT.Player(mount, {
-    videoId,
-    playerVars: { autoplay: 1, controls: 1, modestbranding: 1, rel: 0 },
-    events: {
-      onReady: event => event.target.playVideo(),
-      onStateChange: event => {
-        playButton.classList.toggle("playing", window.YT && event.data === YT.PlayerState.PLAYING);
-        updateMuteButton();
+  try {
+    youtubePlayer = new window.YT.Player(mount, {
+      videoId,
+      playerVars: {
+        autoplay: 1,
+        controls: 1,
+        modestbranding: 1,
+        rel: 0,
+        origin: window.location.origin,
+        playsinline: 1,
       },
-    },
-  });
+      events: {
+        onReady: event => {
+          if (activeSource !== "youtube") return;
+          event.target.setVolume(Math.round(Number(volumeSlider.value)));
+          event.target.playVideo();
+        },
+        onStateChange: event => {
+          if (activeSource !== "youtube") return;
+          const state = event.data;
+          playButton.classList.toggle("playing", state === YT.PlayerState.PLAYING);
+          updateMuteButton();
+          if (state === YT.PlayerState.PLAYING) {
+            hideIdle();
+            hideStatus();
+          }
+          if (state === YT.PlayerState.ENDED) setProgress(100);
+          if (state === YT.PlayerState.UNSTARTED && Date.now() - lastYoutubeErrorTime < 4000 && youtubeErrorHandled) {
+            showYoutubeError("YouTube could not start playback after loading this video.");
+          }
+        },
+        onError: event => {
+          lastYoutubeErrorTime = Date.now();
+          handleYoutubeError(event);
+        },
+      },
+    });
+  } catch (error) {
+    console.error("YouTube player creation failed:", error);
+    showYoutubeError("The YouTube player could not be created in this browser.");
+  }
 }
 
 function loadYouTubeVideo(videoId) {
-  if (youtubePlayer) {
+  if (youtubePlayer && typeof youtubePlayer.loadVideoById === "function") {
+    hideIdle();
+    youtubePlayerEl.hidden = false;
+    youtubeErrorHandled = false;
     youtubePlayer.loadVideoById(videoId);
-  } else {
+    showStatus("Loading YouTube video…", "info");
+    return;
+  }
+  if (youtubeApiReady && window.YT && window.YT.Player) {
     createYoutubePlayer(videoId);
+  } else {
+    pendingYoutubeVideoId = videoId;
+    showStatus("Loading YouTube player…", "info");
+    setTimeout(() => {
+      if (pendingYoutubeVideoId && !youtubeApiReady) {
+        showYoutubeError("YouTube's player API could not be loaded. Check your connection, or use a direct audio URL.");
+      }
+    }, 12000);
   }
 }
 
