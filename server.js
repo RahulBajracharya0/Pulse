@@ -6,6 +6,7 @@ const host = "127.0.0.1";
 const preferredPort = 4173;
 const maximumPort = preferredPort + 20;
 const root = __dirname;
+const youtubeIdPattern = /^[A-Za-z0-9_-]{11}$/;
 
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
@@ -29,9 +30,49 @@ const mimeTypes = {
   ".m4v": "video/mp4",
 };
 
+function sendJson(response, statusCode, payload) {
+  const body = JSON.stringify(payload);
+  response.writeHead(statusCode, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": Buffer.byteLength(body),
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  response.end(body);
+}
+
 function createServer() {
   return http.createServer((request, response) => {
     const requestPath = decodeURIComponent((request.url || "/").split("?")[0]);
+
+    if (requestPath === "/api/youtube-meta") {
+      const requestUrl = new URL(request.url, `http://${request.headers.host || host}`);
+      const videoId = requestUrl.searchParams.get("id") || "";
+      if (!youtubeIdPattern.test(videoId)) {
+        sendJson(response, 400, { error: "A valid 11-character YouTube video ID is required." });
+        return;
+      }
+
+      fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`, {
+        headers: { "User-Agent": "Pulse-Audio-Visualizer/1.2" },
+      })
+        .then(async upstream => {
+          if (!upstream.ok) throw new Error(`YouTube oEmbed returned ${upstream.status}`);
+          const data = await upstream.json();
+          sendJson(response, 200, {
+            id: videoId,
+            title: typeof data.title === "string" ? data.title : "YouTube video",
+            author: typeof data.author_name === "string" ? data.author_name : "Unknown creator",
+            thumbnail: typeof data.thumbnail_url === "string" ? data.thumbnail_url : null,
+          });
+        })
+        .catch(error => {
+          console.warn(`YouTube metadata lookup failed for ${videoId}: ${error.message}`);
+          sendJson(response, 502, { error: "YouTube video metadata is unavailable right now." });
+        });
+      return;
+    }
+
     const relativePath = requestPath === "/" ? "index.html" : requestPath.replace(/^\/+/, "");
     const filePath = path.resolve(root, relativePath);
 

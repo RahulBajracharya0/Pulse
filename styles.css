@@ -170,6 +170,35 @@ button { color: inherit; }
 .status-banner[data-tone="warning"] { border-color: rgba(255, 209, 102, 0.35); color: #ffe9b3; }
 .status-banner[data-tone="success"] { border-color: rgba(156, 255, 87, 0.35); color: #ddffc4; }
 
+.youtube-fallback {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(640px, calc(100vw - 36px));
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 18px;
+  padding: 18px;
+  border: 1px solid rgba(255, 122, 122, 0.35);
+  border-radius: 18px;
+  background: rgba(13, 14, 17, 0.95);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(14px);
+  z-index: 6;
+}
+.youtube-fallback[hidden] { display: none; }
+.youtube-fallback img { width: 150px; aspect-ratio: 16 / 9; border-radius: 10px; object-fit: cover; }
+.youtube-fallback img[hidden] { display: none; }
+.fallback-copy { display: grid; align-content: center; gap: 6px; min-width: 0; }
+.fallback-kicker { color: #ffb4b4; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.fallback-copy strong { font-size: 16px; line-height: 1.35; }
+.fallback-copy > span:not(.fallback-kicker) { color: var(--muted); font-size: 12px; }
+.fallback-copy p { margin: 4px 0 0; color: #c9cdd3; font-size: 13px; line-height: 1.5; }
+.fallback-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.fallback-actions button { padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.ghost-button { border: 1px solid var(--line); background: transparent; color: var(--text); }
+
 .youtube-player {
   position: absolute;
   width: min(720px, 70vw);
@@ -277,6 +306,9 @@ dialog input:focus { border-color: var(--accent); }
   .upload-button { width: 42px; padding: 0; }
   .volume-slider { width: 72px; }
   .youtube-player { width: calc(100vw - 24px); }
+  .youtube-fallback { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .youtube-fallback img { width: min(220px, 100%); }
+  .fallback-actions { flex-direction: column; }
   .timeline { margin-top: 2px; }
   .dialog-actions { grid-template-columns: 1fr; }
 }

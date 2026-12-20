@@ -33,6 +33,20 @@
           <p class="idle-subtext" id="idleSubtext">Local files play with live frequency visualization. YouTube playback depends on embed permissions.</p>
         </div>
         <div class="status-banner" id="statusBanner" role="status" aria-live="polite" hidden></div>
+        <div class="youtube-fallback" id="youtubeFallback" role="alert" hidden>
+          <img id="fallbackThumbnail" alt="YouTube video thumbnail" hidden />
+          <div class="fallback-copy">
+            <span class="fallback-kicker">Embedding blocked by YouTube</span>
+            <strong id="fallbackTitle">This video can't play inside Pulse</strong>
+            <span id="fallbackAuthor">YouTube</span>
+            <p id="fallbackReason">The video owner has disabled embedding, or the video is unavailable in this region.</p>
+          </div>
+          <div class="fallback-actions">
+            <button class="load-button" id="fallbackOpen" type="button">Open on YouTube</button>
+            <button class="secondary-button" id="fallbackAudio" type="button">Use direct audio URL</button>
+            <button class="ghost-button" id="fallbackTryAnother" type="button">Try another video</button>
+          </div>
+        </div>
         <div id="youtubePlayer" class="youtube-player" hidden></div>
       </section>
 

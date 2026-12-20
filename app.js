@@ -20,6 +20,11 @@ const youtubeForm = document.getElementById("youtubeForm");
 const youtubeUrl = document.getElementById("youtubeUrl");
 const audioUrl = document.getElementById("audioUrl");
 const youtubePlayerEl = document.getElementById("youtubePlayer");
+const youtubeFallback = document.getElementById("youtubeFallback");
+const fallbackThumbnail = document.getElementById("fallbackThumbnail");
+const fallbackTitle = document.getElementById("fallbackTitle");
+const fallbackAuthor = document.getElementById("fallbackAuthor");
+const fallbackReason = document.getElementById("fallbackReason");
 const shuffleButton = document.getElementById("shuffleButton");
 const repeatButton = document.getElementById("repeatButton");
 const modeTabs = document.querySelectorAll(".mode-tab");
@@ -44,6 +49,8 @@ let youtubeApiReady = Boolean(window.YT && window.YT.Player);
 let pendingYoutubeVideoId = null;
 let youtubeErrorHandled = false;
 let lastYoutubeErrorTime = 0;
+let currentYoutubeVideoId = null;
+let youtubeMeta = null;
 let isDraggingProgress = false;
 let statusTimer;
 let shuffledOrder = [];
@@ -454,14 +461,15 @@ function closeDialogToPreviousSource(previousSource) {
 
 let sourceBeforeDialog = "local";
 
-function openYoutubeDialog(videoId) {
+function openYoutubeDialog(videoId, focus = "youtube") {
   sourceBeforeDialog = activeSource;
   if (videoId && /^[a-zA-Z0-9_-]{11}$/.test(videoId)) youtubeUrl.value = `https://www.youtube.com/watch?v=${videoId}`;
   audioUrl.value = "";
   youtubeUrl.setCustomValidity("");
+  audioUrl.setCustomValidity("");
   stopLocal();
   if (!youtubeDialog.open) youtubeDialog.showModal();
-  setTimeout(() => youtubeUrl.focus(), 0);
+  setTimeout(() => (focus === "audio" ? audioUrl : youtubeUrl).focus(), 0);
 }
 
 youtubeDialog.addEventListener("close", () => {
@@ -531,15 +539,7 @@ youtubeForm.addEventListener("submit", event => {
 });
 
 document.getElementById("openYoutubeExternally").addEventListener("click", () => {
-  const videoId = extractYouTubeId(youtubeUrl.value.trim());
-  if (!videoId) {
-    youtubeUrl.setCustomValidity("Enter a valid YouTube URL or video ID first.");
-    youtubeUrl.reportValidity();
-    return;
-  }
-  youtubeUrl.setCustomValidity("");
-  const opened = window.open(`https://www.youtube.com/watch?v=${videoId}`, "_blank", "noopener,noreferrer");
-  if (!opened) showStatus("Your browser blocked the new tab. Copy the URL and open it manually.", "warning", 6000);
+  openYoutubeVideoExternally(youtubeUrl.value.trim());
 });
 
 document.getElementById("loadAudioUrl").addEventListener("click", () => {
@@ -553,6 +553,16 @@ document.getElementById("loadAudioUrl").addEventListener("click", () => {
   youtubeDialog.returnValue = "audio";
   youtubeDialog.close();
   loadRemoteAudio(value);
+});
+
+document.getElementById("fallbackOpen").addEventListener("click", () => {
+  openYoutubeVideoExternally(currentYoutubeVideoId);
+});
+document.getElementById("fallbackAudio").addEventListener("click", () => {
+  openYoutubeDialog(null, "audio");
+});
+document.getElementById("fallbackTryAnother").addEventListener("click", () => {
+  openYoutubeDialog(null, "youtube");
 });
 
 youtubeUrl.addEventListener("input", () => youtubeUrl.setCustomValidity(""));
@@ -584,6 +594,7 @@ function pauseYoutube() {
 
 function hideYoutubePlayer() {
   youtubePlayerEl.hidden = true;
+  youtubeFallback.hidden = true;
 }
 
 function destroyYoutubePlayer() {
@@ -605,9 +616,11 @@ function showYoutubeError(message) {
   setModeTab("youtube");
   activeSource = "youtube";
   hideYoutubePlayer();
+  hideIdle();
   setCoverVisibility(true);
-  showIdle("This video can't be embedded here", "YouTube may disable embedding for this video, or the video may be unavailable in this region. Open it on YouTube, or use a direct audio URL you have permission to play.");
-  showStatus(message + " Choose “Open on YouTube” in the online-media dialog, or load a direct audio URL.", "error");
+  fallbackReason.textContent = message;
+  youtubeFallback.hidden = false;
+  showStatus(message, "error", 7000);
 }
 
 function handleYoutubeError(error) {
@@ -620,6 +633,43 @@ function handleYoutubeError(error) {
     150: "The owner does not allow this video to be embedded.",
   };
   showYoutubeError(messages[code] || "YouTube reported that this video could not be played here.");
+}
+
+async function loadYoutubeMetadata(videoId) {
+  youtubeMeta = null;
+  fallbackTitle.textContent = "This video can't play inside Pulse";
+  fallbackAuthor.textContent = "YouTube";
+  fallbackThumbnail.hidden = true;
+  fallbackThumbnail.removeAttribute("src");
+
+  try {
+    const response = await fetch(`/api/youtube-meta?id=${encodeURIComponent(videoId)}`);
+    if (!response.ok) throw new Error(`Metadata request failed with ${response.status}`);
+    const data = await response.json();
+    if (currentYoutubeVideoId !== videoId) return;
+    youtubeMeta = data;
+    fallbackTitle.textContent = data.title || fallbackTitle.textContent;
+    fallbackAuthor.textContent = data.author ? `by ${data.author}` : "YouTube";
+    if (data.thumbnail) {
+      fallbackThumbnail.src = data.thumbnail;
+      fallbackThumbnail.hidden = false;
+    }
+  } catch (error) {
+    console.warn("YouTube metadata could not be loaded:", error);
+  }
+}
+
+function openYoutubeVideoExternally(value) {
+  const videoId = extractYouTubeId(value || "");
+  if (!videoId) {
+    youtubeUrl.setCustomValidity("Enter a valid YouTube URL or video ID first.");
+    youtubeUrl.reportValidity();
+    return false;
+  }
+  youtubeUrl.setCustomValidity("");
+  const opened = window.open(`https://www.youtube.com/watch?v=${videoId}`, "_blank", "noopener,noreferrer");
+  if (!opened) showStatus("Your browser blocked the new tab. Copy the URL and open it manually.", "warning", 6000);
+  return true;
 }
 
 window.onYouTubeIframeAPIReady = () => {
@@ -662,6 +712,7 @@ function createYoutubePlayer(videoId) {
           if (state === YT.PlayerState.PLAYING) {
             hideIdle();
             hideStatus();
+            youtubeFallback.hidden = true;
           }
           if (state === YT.PlayerState.ENDED) setProgress(100);
           if (state === YT.PlayerState.UNSTARTED && Date.now() - lastYoutubeErrorTime < 4000 && youtubeErrorHandled) {
@@ -681,6 +732,10 @@ function createYoutubePlayer(videoId) {
 }
 
 function loadYouTubeVideo(videoId) {
+  currentYoutubeVideoId = videoId;
+  youtubeFallback.hidden = true;
+  loadYoutubeMetadata(videoId);
+
   if (youtubePlayer && typeof youtubePlayer.loadVideoById === "function") {
     hideIdle();
     youtubePlayerEl.hidden = false;
