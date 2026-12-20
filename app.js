@@ -33,7 +33,6 @@ const installButton = document.getElementById("installButton");
 const queueButton = document.getElementById("queueButton");
 const queuePanel = document.getElementById("queuePanel");
 const queueList = document.getElementById("queueList");
-const spotifyPanel = document.getElementById("spotifyPanel");
 const themeButton = document.getElementById("themeButton");
 const themeLabel = document.getElementById("themeLabel");
 const themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -77,10 +76,10 @@ function loadSettings() {
       muted: Boolean(parsed.muted),
       shuffle: Boolean(parsed.shuffle),
       repeat: Boolean(parsed.repeat),
-      theme: parsed.theme === "hybrid" ? "hybrid" : "pulse",
+      theme: parsed.theme === "pulse" ? "pulse" : "hybrid",
     };
   } catch (_) {
-    return { volume: Number(volumeSlider.value) / 100, muted: false, shuffle: false, repeat: false, theme: "pulse" };
+    return { volume: Number(volumeSlider.value) / 100, muted: false, shuffle: false, repeat: false, theme: "hybrid" };
   }
 }
 
@@ -97,11 +96,11 @@ function saveSettings() {
 }
 
 function applyTheme(theme) {
-  const nextTheme = theme === "hybrid" ? "hybrid" : "pulse";
+  const nextTheme = theme === "pulse" ? "pulse" : "hybrid";
   document.body.dataset.theme = nextTheme;
   themeLabel.textContent = nextTheme === "hybrid" ? "HYBRID" : "PULSE";
   themeButton.setAttribute("aria-label", nextTheme === "hybrid" ? "Switch to Pulse theme" : "Switch to Hybrid theme");
-  themeMeta?.setAttribute("content", nextTheme === "hybrid" ? "#0a0506" : "#08090b");
+  themeMeta?.setAttribute("content", nextTheme === "hybrid" ? "#0b0907" : "#08090b");
 }
 
 const savedSettings = loadSettings();
@@ -189,7 +188,6 @@ function hideIdle() {
 
 function setModeTab(mode) {
   modeTabs.forEach(tab => tab.classList.toggle("active", tab.dataset.mode === mode));
-  if (mode !== "spotify" && window.PulseSpotify?.isActive()) window.PulseSpotify.deactivate();
 }
 
 function renderQueue() {
@@ -284,10 +282,6 @@ function setPlayingState(playing) {
 }
 
 function seekBy(seconds) {
-  if (activeSource === "spotify") {
-    window.PulseSpotify?.seekBy(seconds);
-    return;
-  }
   if (activeSource === "youtube") {
     const current = youtubePlayer?.getCurrentTime?.() || 0;
     const duration = youtubeDuration() || current + seconds;
@@ -404,10 +398,6 @@ function loadRemoteAudio(urlString) {
 }
 
 async function playActiveAudio() {
-  if (activeSource === "spotify") {
-    window.PulseSpotify?.togglePlay();
-    return;
-  }
   if (activeSource === "youtube") {
     playYoutube();
     return;
@@ -426,10 +416,6 @@ async function playActiveAudio() {
 }
 
 function togglePlayback() {
-  if (activeSource === "spotify") {
-    window.PulseSpotify?.togglePlay();
-    return;
-  }
   if (activeSource === "youtube") {
     if (youtubeIsPlaying()) pauseYoutube();
     else playYoutube();
@@ -441,10 +427,6 @@ function togglePlayback() {
 }
 
 function pausePlayback() {
-  if (activeSource === "spotify") {
-    window.PulseSpotify?.pause();
-    return;
-  }
   if (activeSource === "youtube") {
     pauseYoutube();
     return;
@@ -463,10 +445,6 @@ function addFiles(fileList) {
 }
 
 function nextTrack() {
-  if (activeSource === "spotify") {
-    window.PulseSpotify?.next();
-    return;
-  }
   if (activeSource !== "local" || !tracks.length) return;
   const index = trackIndex + 1;
   if (shuffleButton.classList.contains("active-control")) {
@@ -480,10 +458,6 @@ function nextTrack() {
 }
 
 function previousTrack() {
-  if (activeSource === "spotify") {
-    window.PulseSpotify?.previous();
-    return;
-  }
   if (activeSource !== "local" || !tracks.length) return;
   if (activeAudio.currentTime > 3) {
     activeAudio.currentTime = 0;
@@ -506,7 +480,7 @@ function resetPlaybackUi() {
   trackIndex = -1;
   setModeTab("local");
   setCoverVisibility(true);
-  showIdle("Drop a song here or choose a track", "Local files and direct audio URLs drive the visualizer. YouTube playback depends on embed permissions; Spotify playback stays separate by design.");
+  showIdle("Drop a song here or choose a track", "Local files and direct audio URLs drive the visualizer. YouTube playback depends on embed permissions.");
   setProgress(0);
   currentTimeEl.textContent = "0:00";
   durationEl.textContent = "0:00";
@@ -563,18 +537,12 @@ remoteAudio.addEventListener("error", () => {
 progress.addEventListener("pointerdown", () => { isDraggingProgress = true; });
 progress.addEventListener("input", () => {
   let duration = 0;
-  if (activeSource === "spotify") duration = window.PulseSpotify?.duration?.() || 0;
-  else if (activeSource === "youtube") duration = youtubeDuration();
+  if (activeSource === "youtube") duration = youtubeDuration();
   else if (activeAudio && Number.isFinite(activeAudio.duration)) duration = activeAudio.duration;
   if (duration) currentTimeEl.textContent = formatTime(secondsFromProgress(duration));
   progress.style.setProperty("--progress", `${progress.value}%`);
 });
 progress.addEventListener("change", () => {
-  if (activeSource === "spotify") {
-    window.PulseSpotify?.seekToPercent(Number(progress.value));
-    isDraggingProgress = false;
-    return;
-  }
   if (activeSource === "youtube") {
     const duration = youtubeDuration();
     if (duration) youtubePlayer?.seekTo(secondsFromProgress(duration), true);
@@ -596,7 +564,6 @@ function applyVolume(value, muted = null) {
   if (youtubePlayer?.setVolume) youtubePlayer.setVolume(Math.round(nextVolume * 100));
   if (nextVolume > 0 && !nextMuted && youtubePlayer?.isMuted?.()) youtubePlayer.unMute();
   if (nextMuted && youtubePlayer?.mute) youtubePlayer.mute();
-  if (activeSource === "spotify") window.PulseSpotify?.setVolume(nextVolume);
   updateMuteButton();
   saveSettings();
 }
@@ -617,10 +584,6 @@ window.PulseVolumeSync = value => {
 };
 
 function updateMuteButton() {
-  if (activeSource === "spotify") {
-    muteButton.classList.toggle("active-control", Boolean(window.PulseSpotify?.isMuted?.()));
-    return;
-  }
   if (activeSource === "youtube") {
     muteButton.classList.toggle("active-control", Boolean(youtubePlayer?.isMuted?.()) || Number(volumeSlider.value) === 0);
   } else {
@@ -704,7 +667,6 @@ if ("mediaSession" in navigator && typeof navigator.mediaSession.setActionHandle
     seekto: details => {
       const time = details.seekTime;
       if (!Number.isFinite(time)) return;
-      if (activeSource === "spotify") window.PulseSpotify?.seekTo(Math.round(time * 1000));
       else if (activeSource === "youtube") youtubePlayer?.seekTo?.(time, true);
       else if (Number.isFinite(activeAudio.duration)) activeAudio.currentTime = Math.max(0, Math.min(activeAudio.duration, time));
     },
@@ -768,19 +730,6 @@ modeTabs.forEach(tab => {
     }
 
     youtubeDialog.close();
-    if (tab.dataset.mode === "spotify") {
-      stopLocal();
-      destroyYoutubePlayer();
-      hideYoutubePlayer();
-      setQueueOpen(false);
-      activeSource = "spotify";
-      activeAudio = localAudio;
-      setModeTab("spotify");
-      hideIdle();
-      window.PulseSpotify?.activate();
-      return;
-    }
-
     activeSource = "local";
     activeAudio = localAudio;
     setModeTab("local");
@@ -789,20 +738,12 @@ modeTabs.forEach(tab => {
       hideIdle();
       setCoverVisibility(true);
     } else {
-      showIdle("Drop a song here or choose a track", "Local files and direct audio URLs drive the visualizer. YouTube playback depends on embed permissions; Spotify playback stays separate by design.");
+      showIdle("Drop a song here or choose a track", "Local files and direct audio URLs drive the visualizer. YouTube playback depends on embed permissions.");
     }
   });
 });
 
 function closeDialogToPreviousSource(previousSource) {
-  if (previousSource === "spotify") {
-    activeSource = "spotify";
-    activeAudio = localAudio;
-    setModeTab("spotify");
-    hideYoutubePlayer();
-    window.PulseSpotify?.activate();
-    return;
-  }
   setModeTab(previousSource === "youtube" ? "youtube" : "local");
   activeSource = previousSource === "remote" ? "remote" : previousSource;
   activeAudio = previousSource === "remote" ? remoteAudio : localAudio;
@@ -1145,10 +1086,6 @@ const visualizerSources = {
       return hybrid ? 0.1 + wave * 0.22 : 0.12 + wave * 0.18;
     },
   },
-  spotify: {
-    // Spotify playback is intentionally not synchronized with the visualizer.
-    getAmbient: () => null,
-  },
 };
 
 function drawVisualizer(timestamp = 0) {
@@ -1169,13 +1106,13 @@ function drawVisualizer(timestamp = 0) {
   const startX = (width - barCount * (barWidth + gap) + gap) / 2;
 
   ctx.save();
-  ctx.shadowColor = hybrid ? "rgba(255, 51, 64, 0.8)" : "rgba(156, 255, 87, 0.7)";
+  ctx.shadowColor = hybrid ? "rgba(255, 90, 31, 0.85)" : "rgba(156, 255, 87, 0.7)";
   ctx.shadowBlur = hybrid ? 12 : 8;
   const gradient = ctx.createLinearGradient(0, centerY - 180, 0, centerY + 180);
   if (hybrid) {
-    gradient.addColorStop(0, "#ffb3a0");
-    gradient.addColorStop(0.45, "#ff3340");
-    gradient.addColorStop(1, "#6f0a12");
+    gradient.addColorStop(0, "#fff1e6");
+    gradient.addColorStop(0.45, "#ff5a1f");
+    gradient.addColorStop(1, "#4a1200");
   } else {
     gradient.addColorStop(0, "#d8ffb8");
     gradient.addColorStop(1, "#9cff57");

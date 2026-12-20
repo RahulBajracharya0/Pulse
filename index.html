@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pulse — Audio Visualizer</title>
-    <meta name="theme-color" content="#08090b" />
+    <meta name="theme-color" content="#0b0907" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308090b'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%239cff57' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%239cff57'/%3E%3C/svg%3E" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body>
+  <body data-theme="hybrid">
     <main class="app-shell">
       <header class="topbar">
         <button class="brand" id="brandButton" aria-label="Stop playback">
@@ -19,7 +19,6 @@
         <nav class="mode-tabs" aria-label="Playback source">
           <button class="mode-tab active" data-mode="local">Local</button>
           <button class="mode-tab" data-mode="youtube">YouTube</button>
-          <button class="mode-tab" data-mode="spotify">Spotify</button>
         </nav>
         <div class="topbar-actions">
           <button class="theme-button" id="themeButton" type="button" aria-label="Switch to Hybrid theme" title="Switch theme (T)">
@@ -45,7 +44,7 @@
             <span></span>
           </div>
           <p id="idleMessage">Drop a song here or choose a track</p>
-          <p class="idle-subtext" id="idleSubtext">Local files and direct audio URLs drive the visualizer. YouTube playback depends on embed permissions; Spotify playback stays separate by design.</p>
+          <p class="idle-subtext" id="idleSubtext">Local files and direct audio URLs drive the visualizer. YouTube playback depends on embed permissions.</p>
         </div>
         <div class="status-banner" id="statusBanner" role="status" aria-live="polite" hidden></div>
         <div class="youtube-fallback" id="youtubeFallback" role="alert" hidden>
@@ -63,74 +62,7 @@
           </div>
         </div>
         <div id="youtubePlayer" class="youtube-player" hidden></div>
-        <aside class="spotify-panel" id="spotifyPanel" aria-label="Spotify" hidden>
-          <div class="spotify-head">
-            <div class="spotify-heading">
-              <span class="spotify-kicker">Spotify</span>
-              <h2>Your music, in Pulse</h2>
-            </div>
-            <button class="spotify-connect" id="spotifyConnect" type="button">Connect Spotify</button>
-            <div class="spotify-profile" id="spotifyProfile" hidden>
-              <img id="spotifyAvatar" alt="" hidden />
-              <span class="spotify-avatar-fallback" id="spotifyAvatarFallback" aria-hidden="true">S</span>
-              <span class="spotify-profile-copy">
-                <strong id="spotifyName"></strong>
-                <span id="spotifyPlan"></span>
-              </span>
-              <button class="ghost-button" id="spotifyDisconnect" type="button">Disconnect</button>
-            </div>
-          </div>
-          <p class="spotify-notice" id="spotifyNotice" role="status" aria-live="polite" hidden></p>
-          <div class="spotify-grid">
-            <section class="spotify-now">
-              <div class="spotify-art" id="spotifyArt">
-                <img id="spotifyArtwork" alt="Album artwork" hidden />
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l10-2v13M9 9l10-2M6.5 21A2.5 2.5 0 1 0 6.5 16a2.5 2.5 0 0 0 0 5Zm10-2A2.5 2.5 0 1 0 16.5 14a2.5 2.5 0 0 0 0 5Z"/></svg>
-              </div>
-              <span class="spotify-status" id="spotifyStatus">Not connected</span>
-              <strong class="spotify-title" id="spotifyTitle">Connect Spotify to see your music</strong>
-              <span class="spotify-artist" id="spotifyArtist">Playback controls appear after connecting</span>
-              <div class="spotify-progress">
-                <span id="spotifyCurrent">0:00</span>
-                <input id="spotifyProgress" type="range" min="0" max="100" value="0" aria-label="Spotify progress" />
-                <span id="spotifyDuration">0:00</span>
-              </div>
-              <div class="spotify-controls">
-                <button class="spotify-control" id="spotifyPrevious" type="button" aria-label="Previous Spotify track" title="Previous">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-9 7 9 7V5Z"/></svg>
-                </button>
-                <button class="spotify-play" id="spotifyPlay" type="button" aria-label="Play Spotify" title="Play or pause">
-                  <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z"/></svg>
-                  <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
-                </button>
-                <button class="spotify-control" id="spotifyNext" type="button" aria-label="Next Spotify track" title="Next">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l9 7-9 7V5Z"/></svg>
-                </button>
-                <div class="spotify-volume">
-                  <button class="spotify-control" id="spotifyMute" type="button" aria-label="Mute Spotify" title="Mute">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5ZM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>
-                  </button>
-                  <input id="spotifyVolume" type="range" min="0" max="100" value="70" aria-label="Spotify volume" />
-                </div>
-              </div>
-              <p class="spotify-policy">Spotify playback follows Spotify’s policies. Pulse keeps the visualizer powered by independent licensed audio instead of Spotify audio.</p>
-            </section>
-            <section class="spotify-library">
-              <div class="spotify-tabs" role="tablist" aria-label="Spotify library">
-                <button class="spotify-tab active" data-library="playlists" type="button" role="tab" aria-selected="true">Playlists</button>
-                <button class="spotify-tab" data-library="albums" type="button" role="tab" aria-selected="false">Albums</button>
-                <button class="spotify-tab" data-library="tracks" type="button" role="tab" aria-selected="false">Tracks</button>
-                <button class="spotify-tab" data-library="recent" type="button" role="tab" aria-selected="false">Recent</button>
-                <button class="spotify-tab" data-library="search" type="button" role="tab" aria-selected="false">Search</button>
-              </div>
-              <input class="spotify-search" id="spotifySearch" type="search" placeholder="Search songs or artists" aria-label="Search Spotify" hidden />
-              <div class="spotify-results" id="spotifyResults">
-                <p class="spotify-empty">Connect Spotify to browse your library.</p>
-              </div>
-            </section>
-          </div>
-        </aside>
-        <aside class="queue-panel" id="queuePanel" aria-label="Play queue" hidden>
+                <aside class="queue-panel" id="queuePanel" aria-label="Play queue" hidden>
           <div class="queue-header">
             <strong>Up next</strong>
             <button class="dialog-close" id="closeQueue" type="button" aria-label="Close queue">×</button>
@@ -212,7 +144,6 @@
 
     <input id="fileInput" type="file" accept="audio/*" multiple hidden />
     <script src="https://www.youtube.com/iframe_api"></script>
-    <script src="spotify.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
