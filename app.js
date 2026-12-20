@@ -33,8 +33,6 @@ const installButton = document.getElementById("installButton");
 const queueButton = document.getElementById("queueButton");
 const queuePanel = document.getElementById("queuePanel");
 const queueList = document.getElementById("queueList");
-const themeButton = document.getElementById("themeButton");
-const themeLabel = document.getElementById("themeLabel");
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 
 const localAudio = new Audio();
@@ -64,6 +62,17 @@ let statusTimer;
 let trackChangeTimer;
 let shuffledOrder = [];
 let installPrompt = null;
+let libraryQuery = "";
+let favoritesOnly = false;
+const favoritesKey = "pulse.favorites";
+let favorites = new Set();
+try { favorites = new Set(JSON.parse(localStorage.getItem(favoritesKey) || "[]")); } catch (_) {}
+const favoriteId = track => `${track.file.name}|${track.file.size}`;
+function toggleFavorite(track) {
+  const id = favoriteId(track);
+  if (favorites.has(id)) favorites.delete(id); else favorites.add(id);
+  try { localStorage.setItem(favoritesKey, JSON.stringify([...favorites])); } catch (_) {}
+}
 
 const settingsKey = "pulse.settings.v1";
 
@@ -76,10 +85,9 @@ function loadSettings() {
       muted: Boolean(parsed.muted),
       shuffle: Boolean(parsed.shuffle),
       repeat: Boolean(parsed.repeat),
-      theme: parsed.theme === "pulse" ? "pulse" : "hybrid",
     };
   } catch (_) {
-    return { volume: Number(volumeSlider.value) / 100, muted: false, shuffle: false, repeat: false, theme: "hybrid" };
+    return { volume: Number(volumeSlider.value) / 100, muted: false, shuffle: false, repeat: false };
   }
 }
 
@@ -90,17 +98,13 @@ function saveSettings() {
       muted: activeSource === "youtube" ? Boolean(youtubePlayer?.isMuted?.()) : Boolean(localAudio.muted || remoteAudio.muted),
       shuffle: shuffleButton.classList.contains("active-control"),
       repeat: repeatButton.classList.contains("active-control"),
-      theme: document.body.dataset.theme || "pulse",
     }));
   } catch (_) {}
 }
 
-function applyTheme(theme) {
-  const nextTheme = theme === "pulse" ? "pulse" : "hybrid";
-  document.body.dataset.theme = nextTheme;
-  themeLabel.textContent = nextTheme === "hybrid" ? "HYBRID" : "PULSE";
-  themeButton.setAttribute("aria-label", nextTheme === "hybrid" ? "Switch to Pulse theme" : "Switch to Hybrid theme");
-  themeMeta?.setAttribute("content", nextTheme === "hybrid" ? "#0b0907" : "#08090b");
+function applyTheme() {
+  document.body.dataset.theme = "hybrid";
+  themeMeta?.setAttribute("content", "#08090b");
 }
 
 const savedSettings = loadSettings();
@@ -112,7 +116,7 @@ localAudio.muted = savedSettings.muted;
 remoteAudio.muted = savedSettings.muted;
 if (savedSettings.shuffle) shuffleButton.classList.add("active-control");
 if (savedSettings.repeat) repeatButton.classList.add("active-control");
-applyTheme(savedSettings.theme);
+applyTheme();
 
 function resizeCanvas() {
   const rect = canvas.getBoundingClientRect();
@@ -204,7 +208,21 @@ function renderQueue() {
     ? ensureShuffleOrder()
     : tracks.map((_, index) => index);
 
-  order.forEach((trackNumber, position) => {
+  const visible = order.filter(number => {
+    const track = tracks[number];
+    if (favoritesOnly && !favorites.has(favoriteId(track))) return false;
+    return !libraryQuery || cleanTrackName(track.file.name).toLowerCase().includes(libraryQuery);
+  });
+  if (!visible.length) {
+    const none = document.createElement("p");
+    none.className = "queue-empty";
+    none.textContent = favoritesOnly ? "No favorites yet. Tap the heart on a song." : "No songs match your search.";
+    queueList.append(none);
+    return;
+  }
+
+  visible.forEach(trackNumber => {
+    const position = order.indexOf(trackNumber);
     const item = document.createElement("button");
     item.type = "button";
     item.className = `queue-item${trackNumber === trackIndex ? " active" : ""}`;
@@ -217,7 +235,17 @@ function renderQueue() {
     const badge = document.createElement("span");
     badge.className = "queue-badge";
     badge.textContent = trackNumber === trackIndex ? "Playing" : "";
-    item.append(index, name, badge);
+    const heart = document.createElement("span");
+    heart.className = `queue-heart${favorites.has(favoriteId(tracks[trackNumber])) ? " on" : ""}`;
+    heart.setAttribute("role", "button");
+    heart.setAttribute("aria-label", "Favorite");
+    heart.textContent = "♥";
+    heart.addEventListener("click", event => {
+      event.stopPropagation();
+      toggleFavorite(tracks[trackNumber]);
+      renderQueue();
+    });
+    item.append(index, name, badge, heart);
     item.addEventListener("click", () => {
       loadTrack(trackNumber);
       setQueueOpen(false);
@@ -437,11 +465,11 @@ function pausePlayback() {
 function addFiles(fileList) {
   const selected = Array.from(fileList).filter(isAudioFile);
   if (!selected.length) return;
-  tracks.forEach(track => URL.revokeObjectURL(track.url));
-  tracks = selected.map(file => ({ file, url: URL.createObjectURL(file) }));
+  const firstNew = tracks.length;
+  tracks = tracks.concat(selected.map(file => ({ file, url: URL.createObjectURL(file) })));
   shuffledOrder = [];
   destroyYoutubePlayer();
-  loadTrack(0);
+  loadTrack(firstNew);
 }
 
 function nextTrack() {
@@ -627,6 +655,10 @@ queueButton.addEventListener("click", () => setQueueOpen(queuePanel.hidden));
 document.getElementById("closeQueue").addEventListener("click", () => setQueueOpen(false));
 
 document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && document.body.classList.contains("focus-mode")) {
+    toggleFocus();
+    return;
+  }
   if (event.key === "Escape" && !queuePanel.hidden) {
     setQueueOpen(false);
     return;
@@ -648,7 +680,8 @@ document.addEventListener("keydown", event => {
     m: () => muteButton.click(),
     f: () => document.getElementById("fullscreenButton").click(),
     q: () => setQueueOpen(queuePanel.hidden),
-    t: () => themeButton.click(),
+    v: cycleVizStyle,
+    z: toggleFocus,
   };
   const action = actions[event.key.toLowerCase()];
   if (!action) return;
@@ -680,12 +713,6 @@ if ("mediaSession" in navigator && typeof navigator.mediaSession.setActionHandle
     }
   });
 }
-
-themeButton.addEventListener("click", () => {
-  const nextTheme = (document.body.dataset.theme || "pulse") === "hybrid" ? "pulse" : "hybrid";
-  applyTheme(nextTheme);
-  saveSettings();
-});
 
 document.getElementById("fullscreenButton").addEventListener("click", () => {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
@@ -1088,6 +1115,35 @@ const visualizerSources = {
   },
 };
 
+const vizStyles = ["bars", "ring", "wave"];
+let vizStyle = "bars";
+try { const saved = localStorage.getItem("pulse.viz"); if (vizStyles.includes(saved)) vizStyle = saved; } catch (_) {}
+
+function cycleVizStyle() {
+  vizStyle = vizStyles[(vizStyles.indexOf(vizStyle) + 1) % vizStyles.length];
+  try { localStorage.setItem("pulse.viz", vizStyle); } catch (_) {}
+  window.PulseStatus?.show(`Visual style: ${vizStyle}`, "info", 1800);
+}
+
+function toggleFocus() {
+  document.body.classList.toggle("focus-mode");
+}
+
+document.getElementById("styleButton").addEventListener("click", cycleVizStyle);
+document.getElementById("focusButton").addEventListener("click", toggleFocus);
+document.getElementById("librarySearch").addEventListener("input", event => {
+  libraryQuery = event.target.value.trim().toLowerCase();
+  renderQueue();
+});
+document.getElementById("favFilter").addEventListener("click", event => {
+  favoritesOnly = !favoritesOnly;
+  event.currentTarget.setAttribute("aria-pressed", String(favoritesOnly));
+  renderQueue();
+});
+
+const smoothBars = [];
+const peakBars = [];
+
 function drawVisualizer(timestamp = 0) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
@@ -1096,49 +1152,124 @@ function drawVisualizer(timestamp = 0) {
   const visualSource = visualizerSources[activeSource] || visualizerSources.local;
   const levels = visualSource.getLevels ? visualSource.getLevels() : null;
 
-  const hybrid = document.body.dataset.theme === "hybrid";
-  const centerY = height * 0.52;
-  const barCount = hybrid
-    ? Math.max(56, Math.min(120, Math.floor(width / 9)))
-    : Math.max(42, Math.min(100, Math.floor(width / 12)));
-  const gap = hybrid ? 3 : 5;
-  const barWidth = Math.max(2, (width * 0.7) / barCount - gap);
+  const barCount = Math.max(40, Math.min(96, Math.floor(width / 14)));
+  const gap = 4;
+  const barWidth = Math.max(3, (width * 0.78) / barCount - gap);
   const startX = (width - barCount * (barWidth + gap) + gap) / 2;
+  const baseY = height * 0.58;
+  const maxH = Math.min(height * 0.34, 220);
 
-  ctx.save();
-  ctx.shadowColor = hybrid ? "rgba(255, 90, 31, 0.85)" : "rgba(156, 255, 87, 0.7)";
-  ctx.shadowBlur = hybrid ? 12 : 8;
-  const gradient = ctx.createLinearGradient(0, centerY - 180, 0, centerY + 180);
-  if (hybrid) {
-    gradient.addColorStop(0, "#fff1e6");
-    gradient.addColorStop(0.45, "#ff5a1f");
-    gradient.addColorStop(1, "#4a1200");
-  } else {
-    gradient.addColorStop(0, "#d8ffb8");
-    gradient.addColorStop(1, "#9cff57");
+  let bass = 0;
+  for (let i = 0; i < barCount; i++) {
+    let target = null;
+    if (levels) {
+      const index = Math.floor(Math.pow(i / barCount, 1.3) * levels.length * 0.7);
+      target = levels[index] / 255;
+    } else if (visualSource.getAmbient) {
+      target = visualSource.getAmbient(timestamp, i, true);
+    }
+    if (target === null) target = 0.025 + (Math.sin(timestamp * 0.0016 + i * 0.35) * 0.5 + 0.5) * 0.03;
+    const previous = smoothBars[i] || 0;
+    smoothBars[i] = previous + (target - previous) * (target > previous ? 0.55 : 0.16);
+    peakBars[i] = Math.max(smoothBars[i], (peakBars[i] || 0) - 0.006);
+    if (i < 6) bass += smoothBars[i] / 6;
   }
-  ctx.fillStyle = gradient;
+
+  const glow = ctx.createRadialGradient(width / 2, baseY, 0, width / 2, baseY, width * 0.5);
+  glow.addColorStop(0, `rgba(156, 255, 87, ${0.05 + bass * 0.22})`);
+  glow.addColorStop(1, "rgba(156, 255, 87, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
+
+  if (vizStyle === "ring") {
+    const cx = width / 2;
+    const cy = height * 0.5;
+    const r = Math.min(width, height) * 0.2;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.shadowColor = "rgba(156, 255, 87, 0.7)";
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = Math.max(3, barWidth * 0.8);
+    for (let i = 0; i < barCount; i++) {
+      const level = smoothBars[i];
+      const angle = (i / barCount) * Math.PI * 2 - Math.PI / 2;
+      const len = 6 + level * Math.min(width, height) * 0.22;
+      ctx.strokeStyle = `rgba(156, 255, 87, ${0.35 + level * 0.65})`;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
+      ctx.lineTo(cx + Math.cos(angle) * (r + len), cy + Math.sin(angle) * (r + len));
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(232, 255, 208, 0.5)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * (0.9 + bass * 0.18), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    requestAnimationFrame(drawVisualizer);
+    return;
+  }
+
+  if (vizStyle === "wave") {
+    ctx.save();
+    ctx.shadowColor = "rgba(156, 255, 87, 0.7)";
+    ctx.shadowBlur = 16;
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "round";
+    const stepX = (width * 0.84) / (barCount - 1);
+    const x0 = width * 0.08;
+    [-1, 1].forEach(dir => {
+      ctx.strokeStyle = dir < 0 ? "#9cff57" : "rgba(156, 255, 87, 0.35)";
+      ctx.beginPath();
+      for (let i = 0; i < barCount; i++) {
+        const y = baseY + dir * (4 + smoothBars[i] * maxH);
+        if (i === 0) ctx.moveTo(x0, y); else ctx.lineTo(x0 + i * stepX, y);
+      }
+      ctx.stroke();
+    });
+    ctx.restore();
+    requestAnimationFrame(drawVisualizer);
+    return;
+  }
+
+  ctx.fillStyle = "rgba(241, 237, 230, 0.14)";
+  ctx.fillRect(startX, baseY, barCount * (barWidth + gap) - gap, 1);
+
+  const bar = (x, y, w, h) => {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, w / 2); else ctx.rect(x, y, w, h);
+    ctx.fill();
+  };
+
+  const body = ctx.createLinearGradient(0, baseY - maxH, 0, baseY);
+  body.addColorStop(0, "#e8ffd0");
+  body.addColorStop(0.4, "#c2ff8f");
+  body.addColorStop(1, "#9cff57");
+  const mirror = ctx.createLinearGradient(0, baseY, 0, baseY + maxH * 0.45);
+  mirror.addColorStop(0, "rgba(156, 255, 87, 0.32)");
+  mirror.addColorStop(1, "rgba(156, 255, 87, 0)");
 
   for (let i = 0; i < barCount; i++) {
-    let level = null;
-    if (levels) {
-      const index = Math.floor((i * levels.length) / barCount);
-      level = levels[index] / 255;
-    } else if (visualSource.getAmbient) {
-      level = visualSource.getAmbient(timestamp, i, hybrid);
-    }
-    if (level === null) level = hybrid ? 0.02 : 0.025;
-    const barHeight = 8 + level * Math.min(height * 0.25, 180);
+    const level = smoothBars[i];
+    const h = 6 + level * maxH;
     const x = startX + i * (barWidth + gap);
-    const alpha = 0.25 + level * 0.75;
-    ctx.globalAlpha = alpha;
-    ctx.fillRect(x, centerY - barHeight / 2, barWidth, barHeight);
-    if (hybrid) {
-      ctx.globalAlpha = alpha * 0.22;
-      ctx.fillRect(x, centerY + 5, barWidth, barHeight * 0.32);
+    ctx.save();
+    ctx.shadowColor = "rgba(156, 255, 87, 0.7)";
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = body;
+    ctx.globalAlpha = 0.35 + level * 0.65;
+    bar(x, baseY - h, barWidth, h);
+    ctx.restore();
+
+    ctx.fillStyle = mirror;
+    bar(x, baseY + 4, barWidth, h * 0.45);
+
+    if (peakBars[i] > 0.08) {
+      ctx.fillStyle = "rgba(241, 237, 230, 0.85)";
+      ctx.fillRect(x, baseY - 6 - peakBars[i] * maxH - 6, barWidth, 2);
     }
   }
-  ctx.restore();
 
   requestAnimationFrame(drawVisualizer);
 }
