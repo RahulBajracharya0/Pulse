@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pulse — Audio Visualizer</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308090b'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%239cff57' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%239cff57'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -28,8 +29,10 @@
           <div class="idle-ring">
             <span></span>
           </div>
-          <p>Drop a song here or choose a track</p>
+          <p id="idleMessage">Drop a song here or choose a track</p>
+          <p class="idle-subtext" id="idleSubtext">Local files play with live frequency visualization. YouTube playback depends on embed permissions.</p>
         </div>
+        <div class="status-banner" id="statusBanner" role="status" aria-live="polite" hidden></div>
         <div id="youtubePlayer" class="youtube-player" hidden></div>
       </section>
 
@@ -75,20 +78,32 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
             <span>Add music</span>
           </button>
-          <button class="icon-button" id="muteButton" aria-label="Mute">
-            <svg class="volume-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5ZM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>
-          </button>
+          <div class="volume-wrap">
+            <button class="icon-button" id="muteButton" aria-label="Mute or unmute">
+              <svg class="volume-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5ZM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>
+            </button>
+            <input id="volume" class="volume-slider" type="range" min="0" max="100" value="85" aria-label="Volume" />
+          </div>
         </div>
       </section>
     </main>
 
     <dialog id="youtubeDialog">
       <form method="dialog" id="youtubeForm">
-        <button class="dialog-close" value="cancel" aria-label="Close">×</button>
-        <h2>Play from YouTube</h2>
+        <button class="dialog-close" type="button" id="closeYoutubeDialog" aria-label="Close">×</button>
+        <h2>Play online media</h2>
+        <p class="dialog-copy">Paste a YouTube URL or video ID. Only videos that allow embedding can play here. If embedding is blocked, use “Open on YouTube” or load a direct audio URL you have permission to use.</p>
         <label for="youtubeUrl">YouTube URL or video ID</label>
-        <input id="youtubeUrl" type="text" placeholder="https://youtube.com/watch?v=..." />
-        <button class="load-button" id="loadYoutube" type="submit">Load video</button>
+        <input id="youtubeUrl" type="text" placeholder="https://youtube.com/watch?v=..." autocomplete="off" />
+        <div class="dialog-actions">
+          <button class="load-button" id="loadYoutube" type="submit">Load YouTube video</button>
+          <button class="secondary-button" id="openYoutubeExternally" type="button">Open on YouTube</button>
+        </div>
+        <div class="dialog-divider"><span>or</span></div>
+        <label for="audioUrl">Direct audio URL</label>
+        <input id="audioUrl" type="url" placeholder="https://example.com/song.mp3" autocomplete="off" />
+        <button class="secondary-button" id="loadAudioUrl" type="button">Load audio URL</button>
+        <p class="dialog-note" id="youtubeDialogNote">Supported YouTube formats: watch links, youtu.be links, Shorts, embeds, and 11-character IDs.</p>
       </form>
     </dialog>
 
