@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pulse — Audio Visualizer</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <button class="brand" id="brandButton" aria-label="Stop playback">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>PULSE</span>
+        </button>
+        <nav class="mode-tabs" aria-label="Playback source">
+          <button class="mode-tab active" data-mode="local">Local</button>
+          <button class="mode-tab" data-mode="youtube">YouTube</button>
+        </nav>
+        <button class="icon-button" id="fullscreenButton" aria-label="Enter fullscreen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
+        </button>
+      </header>
+
+      <section class="stage" id="stage">
+        <canvas id="visualizer" aria-label="Animated audio visualizer"></canvas>
+        <div class="idle-state" id="idleState">
+          <div class="idle-ring">
+            <span></span>
+          </div>
+          <p>Drop a song here or choose a track</p>
+        </div>
+        <div id="youtubePlayer" class="youtube-player" hidden></div>
+      </section>
+
+      <section class="control-dock">
+        <div class="track-meta">
+          <div class="cover" id="cover">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l10-2v13M9 9l10-2M6.5 21A2.5 2.5 0 1 0 6.5 16a2.5 2.5 0 0 0 0 5Zm10-2A2.5 2.5 0 1 0 16.5 14a2.5 2.5 0 0 0 0 5Z"/></svg>
+          </div>
+          <div class="track-copy">
+            <strong id="trackTitle">No track selected</strong>
+            <span id="trackArtist">Add a song to begin</span>
+          </div>
+        </div>
+
+        <div class="transport">
+          <div class="transport-buttons">
+            <button class="icon-button small" id="shuffleButton" aria-label="Toggle shuffle">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20l17-17M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+            </button>
+            <button class="icon-button small" id="previousButton" aria-label="Previous track">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-9 7 9 7V5Z"/></svg>
+            </button>
+            <button class="play-button" id="playButton" aria-label="Play">
+              <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z"/></svg>
+              <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+            </button>
+            <button class="icon-button small" id="nextButton" aria-label="Next track">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l9 7-9 7V5Z"/></svg>
+            </button>
+            <button class="icon-button small" id="repeatButton" aria-label="Toggle repeat">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 1 4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            </button>
+          </div>
+          <div class="timeline">
+            <span id="currentTime">0:00</span>
+            <input id="progress" type="range" min="0" max="100" value="0" aria-label="Song progress" />
+            <span id="duration">0:00</span>
+          </div>
+        </div>
+
+        <div class="source-actions">
+          <button class="upload-button" id="uploadButton">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
+            <span>Add music</span>
+          </button>
+          <button class="icon-button" id="muteButton" aria-label="Mute">
+            <svg class="volume-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5ZM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="youtubeDialog">
+      <form method="dialog" id="youtubeForm">
+        <button class="dialog-close" value="cancel" aria-label="Close">×</button>
+        <h2>Play from YouTube</h2>
+        <label for="youtubeUrl">YouTube URL or video ID</label>
+        <input id="youtubeUrl" type="text" placeholder="https://youtube.com/watch?v=..." />
+        <button class="load-button" id="loadYoutube" type="submit">Load video</button>
+      </form>
+    </dialog>
+
+    <input id="fileInput" type="file" accept="audio/*" multiple hidden />
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
